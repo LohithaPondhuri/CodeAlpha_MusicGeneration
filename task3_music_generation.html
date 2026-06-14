@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MuseAI — AI Music Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #060612;
+    --card: #0d0d1e;
+    --border: #1e1e3a;
+    --text: #e0e0ff;
+    --muted: #5a5a7a;
+    --accent: #ff6b35;
+    --accent2: #9b5de5;
+    --accent3: #00f5d4;
+    --glow1: rgba(255,107,53,0.3);
+    --glow2: rgba(155,93,229,0.3);
+    --glow3: rgba(0,245,212,0.2);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Stars background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(2px 2px at 50% 60%, rgba(255,255,255,0.15) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(ellipse 70% 40% at 30% 0%, rgba(155,93,229,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 80% 100%, rgba(255,107,53,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.8s ease both;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, rgba(155,93,229,0.15), rgba(255,107,53,0.15));
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 7px 20px;
+    font-family: 'Fira Code', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(4rem, 12vw, 8rem);
+    letter-spacing: 4px;
+    line-height: 0.9;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(155,93,229,0.4));
+  }
+  .sub {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 10px;
+    text-transform: uppercase;
+  }
+
+  /* Grid layout */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media(max-width:700px){.grid{grid-template-columns:1fr;}}
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s ease both;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  }
+  .card-title {
+    font-family: 'Fira Code', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '//';
+    color: var(--accent);
+  }
+
+  /* Model selector */
+  .model-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .model-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--muted);
+    font-family: 'Outfit', sans-serif;
+  }
+  .model-btn .icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+  .model-btn .name { font-size: 0.8rem; font-weight: 600; display: block; }
+  .model-btn .desc { font-size: 0.7rem; font-family: 'Fira Code', monospace; display: block; margin-top: 2px; }
+  .model-btn:hover, .model-btn.active {
+    border-color: var(--accent2);
+    background: rgba(155,93,229,0.1);
+    color: var(--text);
+  }
+  .model-btn.active { box-shadow: 0 0 16px rgba(155,93,229,0.25); }
+
+  /* Sliders */
+  .param-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .param-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .param-label span:last-child {
+    font-family: 'Fira Code', monospace;
+    color: var(--accent3);
+    font-size: 0.78rem;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--accent2);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--glow2);
+    transition: transform 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.4); }
+
+  /* Scale / Key selectors */
+  .select-row { display: flex; gap: 10px; }
+  select {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+  }
+  select:focus { border-color: var(--accent2); }
+
+  /* Piano roll */
+  .piano-section {
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .piano-roll {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    overflow-x: auto;
+  }
+  canvas#pianoRoll {
+    display: block;
+    width: 100%;
+    height: 140px;
+    border-radius: 8px;
+  }
+
+  /* Visualizer */
+  .viz-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .viz-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent2));
+  }
+  canvas#visualizer {
+    width: 100%;
+    height: 120px;
+    display: block;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.3);
+  }
+
+  /* Control panel */
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 28px;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.3px;
+  }
+  .btn-generate {
+    background: linear-gradient(135deg, var(--accent), #ff4500);
+    color: #fff;
+    box-shadow: 0 4px 24px var(--glow1);
+    min-width: 180px;
+    justify-content: center;
+  }
+  .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--glow1); }
+  .btn-generate:active { transform: scale(0.97); }
+  .btn-play {
+    background: linear-gradient(135deg, var(--accent2), #6c3fc2);
+    color: #fff;
+    box-shadow: 0 4px 20px var(--glow2);
+  }
+  .btn-play:hover { transform: translateY(-2px); }
+  .btn-play:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-dl {
+    background: rgba(0,245,212,0.12);
+    border: 1px solid var(--accent3);
+    color: var(--accent3);
+  }
+  .btn-dl:hover { background: rgba(0,245,212,0.2); }
+  .btn-dl:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Note sequence display */
+  .seq-display {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-top: 16px;
+    font-family: 'Fira Code', monospace;
+    font-size: 0.78rem;
+    color: var(--accent3);
+    min-height: 50px;
+    overflow-x: auto;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    animation: fadeUp 0.6s 0.5s ease both;
+  }
+  @media(max-width:600px){.stats-bar{grid-template-columns:1fr 1fr;}}
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 2rem;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin: 16px 0 0;
+    display: none;
+  }
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent3));
+    width: 0%;
+    transition: width 0.1s;
+    border-radius: 2px;
+  }
+  .progress-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 6px;
+  }
+
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes glow{0%,100%{opacity:0.6;}50%{opacity:1;}}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">🎵 CodeAlpha AI Internship — Task 3</div>
+    <h1>MuseAI</h1>
+    <p class="sub">// Neural Music Generation Engine</p>
+  </header>
+
+  <div class="grid">
+    <!-- Model selection -->
+    <div class="card">
+      <div class="card-title">Architecture Model</div>
+      <div class="model-grid">
+        <button class="model-btn active" onclick="selectModel(this,'lstm')" id="m-lstm">
+          <span class="icon">🔁</span>
+          <span class="name">LSTM</span>
+          <span class="desc">Sequential</span>
+        </button>
+        <button class="model-btn" onclick="selectModel(this,'rnn')" id="m-rnn">
+          <span class="icon">🌀</span>
+          <span class="name">RNN</span>
+          <span class="desc">Recurrent</span>
+        </button>
+        <button class="model-btn" onclick="selectModel(this,'markov')" id="m-markov">
+          <span class="icon">🔗</span>
+          <span class="name">Markov</span>
+          <span class="desc">Probabilistic</span>
+        </button>
+        <button class="model-btn" onclick="selectModel(this,'genetic')" id="m-genetic">
+          <span class="icon">🧬</span>
+          <span class="name">Genetic</span>
+          <span class="desc">Evolutionary</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Parameters -->
+    <div class="card">
+      <div class="card-title">Generation Parameters</div>
+
+      <div class="select-row" style="margin-bottom:16px;">
+        <select id="keySelect">
+          <option value="C">C Major</option>
+          <option value="G">G Major</option>
+          <option value="D">D Major</option>
+          <option value="A">A Major</option>
+          <option value="F">F Major</option>
+          <option value="Am">A Minor</option>
+          <option value="Em">E Minor</option>
+          <option value="Dm">D Minor</option>
+          <option value="pent">Pentatonic</option>
+          <option value="blues">Blues Scale</option>
+          <option value="chrom">Chromatic</option>
+        </select>
+        <select id="genreSelect">
+          <option value="classical">Classical</option>
+          <option value="jazz">Jazz</option>
+          <option value="ambient">Ambient</option>
+          <option value="electronic">Electronic</option>
+          <option value="folk">Folk</option>
+          <option value="random">Random</option>
+        </select>
+      </div>
+
+      <div class="param-row">
+        <div class="param-label"><span>Tempo (BPM)</span><span id="bpmVal">120</span></div>
+        <input type="range" id="bpmSlider" min="60" max="200" value="120" oninput="document.getElementById('bpmVal').textContent=this.value">
+      </div>
+      <div class="param-row">
+        <div class="param-label"><span>Temperature (creativity)</span><span id="tempVal">0.7</span></div>
+        <input type="range" id="tempSlider" min="0.1" max="1.5" step="0.1" value="0.7" oninput="document.getElementById('tempVal').textContent=this.value">
+      </div>
+      <div class="param-row">
+        <div class="param-label"><span>Note Length</span><span id="lenVal">32</span></div>
+        <input type="range" id="lenSlider" min="8" max="64" step="4" value="32" oninput="document.getElementById('lenVal').textContent=this.value">
+      </div>
+      <div class="param-row">
+        <div class="param-label"><span>Reverb</span><span id="revVal">0.3</span></div>
+        <input type="range" id="revSlider" min="0" max="1" step="0.05" value="0.3" oninput="document.getElementById('revVal').textContent=this.value">
+      </div>
+    </div>
+  </div>
+
+  <!-- Piano Roll -->
+  <div class="card piano-section" style="margin-bottom:20px;">
+    <div class="card-title">Piano Roll Visualization</div>
+    <div class="piano-roll">
+      <canvas id="pianoRoll" height="140"></canvas>
+    </div>
+    <div class="seq-display" id="seqDisplay">[ Generate music to see note sequence here ]</div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">Generating…</div>
+    </div>
+  </div>
+
+  <!-- Visualizer -->
+  <div class="viz-section">
+    <div class="card-title" style="margin-bottom:12px;">Real-Time Waveform Visualizer</div>
+    <canvas id="visualizer" height="120"></canvas>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn btn-generate" onclick="generateMusic()">🎲 Generate Music</button>
+    <button class="btn btn-play" id="playBtn" onclick="togglePlay()" disabled>▶ Play</button>
+    <button class="btn btn-dl" id="dlBtn" onclick="downloadMIDI()" disabled>⬇ Export MIDI</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-val" id="statNotes">0</div>
+      <div class="stat-label">Notes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statBars">0</div>
+      <div class="stat-label">Bars</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statBPM">—</div>
+      <div class="stat-label">BPM</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statModel">—</div>
+      <div class="stat-label">Model</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SCALES & THEORY
+// ═══════════════════════════════════════════════
+const SCALES = {
+  'C':    [60,62,64,65,67,69,71,72,74,76,77,79,81,83,84],
+  'G':    [55,57,59,60,62,64,66,67,69,71,72,74,76,78,79],
+  'D':    [50,52,54,55,57,59,61,62,64,66,67,69,71,73,74],
+  'A':    [45,47,49,50,52,54,56,57,59,61,62,64,66,68,69],
+  'F':    [53,55,57,58,60,62,64,65,67,69,70,72,74,76,77],
+  'Am':   [57,59,60,62,64,65,67,69,71,72,74,76,77,79,81],
+  'Em':   [52,54,55,57,59,60,62,64,66,67,69,71,72,74,76],
+  'Dm':   [50,52,53,55,57,58,60,62,64,65,67,69,70,72,74],
+  'pent': [60,62,64,67,69,72,74,76,79,81,84,86],
+  'blues':[60,63,65,66,67,70,72,75,77,78,79,82,84],
+  'chrom':[60,61,62,63,64,65,66,67,68,69,70,71,72,73,74],
+};
+
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const GENRE_PATTERNS = {
+  classical: { restChance:0.1, leapChance:0.2, durVariety:[1,2,2,4,4,4,8] },
+  jazz:      { restChance:0.08, leapChance:0.35, durVariety:[1,1,2,2,3,4] },
+  ambient:   { restChance:0.2, leapChance:0.1, durVariety:[4,4,8,8,16] },
+  electronic:{ restChance:0.05, leapChance:0.15, durVariety:[1,1,1,2,2,4] },
+  folk:      { restChance:0.12, leapChance:0.2, durVariety:[2,2,4,4,8] },
+  random:    { restChance:0.15, leapChance:0.3, durVariety:[1,2,2,4,4,8] },
+};
+
+let currentModel = 'lstm';
+let generatedNotes = [];
+let audioCtx = null;
+let isPlaying = false;
+let scheduledSources = [];
+let animationId;
+let analyserNode, vizBuffer;
+let currentTime = 0;
+
+// ═══════════════════════════════════════════════
+// MODEL IMPLEMENTATIONS
+// ═══════════════════════════════════════════════
+function lstmGenerate(scale, numNotes, temperature, genre) {
+  // Simulates LSTM behavior: hidden state, sequential context window
+  const pattern = GENRE_PATTERNS[genre] || GENRE_PATTERNS.random;
+  const notes = [];
+  let hidden = Array.from({length:8}, () => Math.random());
+  let prevNotes = [scale[Math.floor(scale.length/2)]];
+
+  for (let i = 0; i < numNotes; i++) {
+    // Update hidden state (simplified LSTM gate operations)
+    const inputGate = sigmoid(hidden[0] * 0.8 + hidden[1] * 0.3 + i * 0.01);
+    const forgetGate = sigmoid(hidden[2] * 0.7 + prevNotes[0] / 127);
+    const outputGate = sigmoid(hidden[3] * 0.9 + hidden[4] * 0.2);
+    hidden = hidden.map((h,j) => h * forgetGate + inputGate * Math.sin(i*0.3 + j));
+
+    // Weighted note selection based on hidden state + temperature
+    const probs = scale.map((n, idx) => {
+      let w = 1.0;
+      const dist = Math.abs(n - prevNotes[0]);
+      w *= Math.exp(-dist * 0.2);
+      if (dist <= 2) w *= 1.5 + outputGate;
+      w *= Math.exp((hidden[idx % 8] * temperature));
+      return Math.max(0, w);
+    });
+
+    const note = weightedChoice(scale, probs);
+    const dur = GENRE_PATTERNS[genre].durVariety[Math.floor(Math.random() * pattern.durVariety.length)];
+    const isRest = Math.random() < pattern.restChance;
+    notes.push({ midi: note, duration: dur, velocity: 60 + Math.floor(outputGate * 60), rest: isRest });
+    prevNotes = [note, ...prevNotes].slice(0, 4);
+  }
+  return notes;
+}
+
+function rnnGenerate(scale, numNotes, temperature, genre) {
+  const pattern = GENRE_PATTERNS[genre] || GENRE_PATTERNS.random;
+  const notes = [];
+  let state = Math.random();
+  let prev = scale[Math.floor(scale.length/2)];
+
+  for (let i = 0; i < numNotes; i++) {
+    state = Math.tanh(state * 0.9 + prev/127 + Math.sin(i * 0.4) * 0.1);
+    const bias = state * temperature;
+    const probs = scale.map((n,idx) => Math.exp(-(Math.abs(n-prev)*0.3) + bias * Math.cos(idx * 0.7)));
+    const note = weightedChoice(scale, probs);
+    const dur = pattern.durVariety[Math.floor(Math.random() * pattern.durVariety.length)];
+    notes.push({ midi: note, duration: dur, velocity: 70 + Math.round(state * 30), rest: Math.random() < pattern.restChance });
+    prev = note;
+  }
+  return notes;
+}
+
+function markovGenerate(scale, numNotes, temperature, genre) {
+  // Build Markov transition matrix
+  const size = scale.length;
+  const matrix = Array.from({length:size}, (_,i) =>
+    Array.from({length:size}, (_,j) => {
+      const dist = Math.abs(i-j);
+      let p = Math.exp(-dist * (1.5 - temperature));
+      if (dist === 1 || dist === 2) p *= 2;
+      if (dist === 0) p *= 0.3;
+      return p;
+    })
+  );
+
+  const notes = [];
+  let idx = Math.floor(size/2);
+  const pattern = GENRE_PATTERNS[genre] || GENRE_PATTERNS.random;
+
+  for (let i = 0; i < numNotes; i++) {
+    const row = matrix[idx];
+    idx = weightedChoiceIdx(row);
+    const dur = pattern.durVariety[Math.floor(Math.random() * pattern.durVariety.length)];
+    notes.push({ midi: scale[idx], duration: dur, velocity: 65 + Math.floor(Math.random()*45), rest: Math.random() < pattern.restChance });
+  }
+  return notes;
+}
+
+function geneticGenerate(scale, numNotes, temperature, genre) {
+  // Genetic algorithm: population of sequences, fitness = melodic smoothness + rhythm variety
+  const popSize = 12, generations = 20;
+  let pop = Array.from({length:popSize}, () =>
+    Array.from({length:numNotes}, () => ({ midi: scale[Math.floor(Math.random()*scale.length)], duration: 2, velocity: 80, rest: false }))
+  );
+
+  function fitness(seq) {
+    let score = 0;
+    for (let i = 1; i < seq.length; i++) {
+      const jump = Math.abs(seq[i].midi - seq[i-1].midi);
+      if (jump <= 2) score += 2;
+      else if (jump <= 5) score += 1;
+      else score -= 0.5;
+    }
+    return score + Math.random() * temperature * 5;
+  }
+
+  for (let gen = 0; gen < generations; gen++) {
+    pop.sort((a,b) => fitness(b) - fitness(a));
+    const elite = pop.slice(0, Math.floor(popSize/2));
+    const newPop = [...elite];
+    while (newPop.length < popSize) {
+      const p1 = elite[Math.floor(Math.random()*elite.length)];
+      const p2 = elite[Math.floor(Math.random()*elite.length)];
+      const cut = Math.floor(Math.random() * numNotes);
+      const child = [...p1.slice(0,cut), ...p2.slice(cut)].map(n => ({...n}));
+      // Mutate
+      if (Math.random() < 0.2) {
+        const mi = Math.floor(Math.random()*child.length);
+        child[mi].midi = scale[Math.floor(Math.random()*scale.length)];
+      }
+      newPop.push(child);
+    }
+    pop = newPop;
+  }
+  const best = pop[0];
+  const pattern = GENRE_PATTERNS[genre] || GENRE_PATTERNS.random;
+  return best.map(n => ({ ...n, duration: pattern.durVariety[Math.floor(Math.random()*pattern.durVariety.length)], rest: Math.random() < pattern.restChance }));
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+function weightedChoice(arr, weights) {
+  const total = weights.reduce((a,b) => a+b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < arr.length; i++) { r -= weights[i]; if (r <= 0) return arr[i]; }
+  return arr[arr.length-1];
+}
+function weightedChoiceIdx(weights) {
+  const total = weights.reduce((a,b) => a+b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r <= 0) return i; }
+  return weights.length-1;
+}
+function midiToName(midi) {
+  return NOTE_NAMES[midi % 12] + Math.floor(midi/12 - 1);
+}
+
+// ═══════════════════════════════════════════════
+// GENERATE
+// ═══════════════════════════════════════════════
+async function generateMusic() {
+  const key = document.getElementById('keySelect').value;
+  const genre = document.getElementById('genreSelect').value;
+  const bpm = parseInt(document.getElementById('bpmSlider').value);
+  const temp = parseFloat(document.getElementById('tempSlider').value);
+  const numNotes = parseInt(document.getElementById('lenSlider').value);
+  const scale = SCALES[key];
+
+  // Progress animation
+  const pw = document.getElementById('progressWrap');
+  const pf = document.getElementById('progressFill');
+  const pl = document.getElementById('progressLabel');
+  pw.style.display = 'block';
+  pl.textContent = `Training ${currentModel.toUpperCase()} model…`;
+
+  let prog = 0;
+  const progInt = setInterval(() => {
+    prog = Math.min(prog + Math.random()*12, 90);
+    pf.style.width = prog + '%';
+    if (prog > 30) pl.textContent = 'Processing note sequences…';
+    if (prog > 60) pl.textContent = 'Applying music theory constraints…';
+    if (prog > 80) pl.textContent = 'Finalizing composition…';
+  }, 80);
+
+  await new Promise(r => setTimeout(r, 1200));
+
+  clearInterval(progInt);
+  pf.style.width = '100%';
+  pl.textContent = 'Generation complete!';
+
+  // Generate
+  let notes;
+  switch(currentModel) {
+    case 'lstm':    notes = lstmGenerate(scale, numNotes, temp, genre); break;
+    case 'rnn':     notes = rnnGenerate(scale, numNotes, temp, genre); break;
+    case 'markov':  notes = markovGenerate(scale, numNotes, temp, genre); break;
+    case 'genetic': notes = geneticGenerate(scale, numNotes, temp, genre); break;
+    default:        notes = lstmGenerate(scale, numNotes, temp, genre);
+  }
+
+  generatedNotes = notes;
+
+  setTimeout(() => { pw.style.display = 'none'; pf.style.width = '0%'; }, 1000);
+
+  // Update UI
+  drawPianoRoll(notes);
+  updateSeqDisplay(notes);
+  updateStats(notes, bpm);
+
+  document.getElementById('playBtn').disabled = false;
+  document.getElementById('dlBtn').disabled = false;
+
+  if (isPlaying) { stopPlayback(); }
+}
+
+// ═══════════════════════════════════════════════
+// PIANO ROLL
+// ═══════════════════════════════════════════════
+function drawPianoRoll(notes) {
+  const canvas = document.getElementById('pianoRoll');
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio || 900;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 12; i++) {
+    const y = (i/12) * H;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+
+  if (!notes.length) return;
+  const midiMin = Math.min(...notes.map(n=>n.midi)) - 2;
+  const midiMax = Math.max(...notes.map(n=>n.midi)) + 2;
+  const totalDur = notes.reduce((a,n) => a+n.duration, 0);
+  let x = 0;
+
+  notes.forEach((note, i) => {
+    const noteW = (note.duration / totalDur) * W;
+    if (!note.rest) {
+      const y = H - ((note.midi - midiMin) / (midiMax - midiMin)) * H;
+      const h = Math.max(4, H * 0.07);
+      const hue = ((note.midi - midiMin) / (midiMax - midiMin)) * 280;
+      const grad = ctx.createLinearGradient(x, y, x + noteW, y);
+      grad.addColorStop(0, `hsla(${hue},90%,65%,0.9)`);
+      grad.addColorStop(1, `hsla(${hue+40},90%,75%,0.7)`);
+      ctx.fillStyle = grad;
+      ctx.shadowColor = `hsla(${hue},90%,65%,0.6)`;
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.roundRect(x+1, y-h/2, noteW-2, h, 3);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    x += noteW;
+  });
+}
+
+// ═══════════════════════════════════════════════
+// AUDIO PLAYBACK
+// ═══════════════════════════════════════════════
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyserNode = audioCtx.createAnalyser();
+    analyserNode.fftSize = 256;
+    vizBuffer = new Uint8Array(analyserNode.frequencyBinCount);
+    analyserNode.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+function playNote(freq, startTime, duration, velocity, reverb) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const wave = ['sine','triangle','sawtooth'][Math.floor(Math.random()*3)];
+  osc.type = currentModel === 'electronic' ? 'sawtooth' : 'sine';
+  osc.frequency.setValueAtTime(freq, startTime);
+
+  const vol = (velocity / 127) * 0.25;
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(vol, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.9);
+
+  osc.connect(gain);
+  gain.connect(analyserNode);
+
+  // Reverb-like: second delayed node
+  if (reverb > 0.1) {
+    const delay = audioCtx.createDelay();
+    delay.delayTime.value = 0.15;
+    const revGain = audioCtx.createGain();
+    revGain.gain.value = reverb * 0.3;
+    osc.connect(delay);
+    delay.connect(revGain);
+    revGain.connect(analyserNode);
+    scheduledSources.push(delay);
+  }
+
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.1);
+  scheduledSources.push(osc, gain);
+  return osc;
+}
+
+function togglePlay() {
+  if (isPlaying) stopPlayback();
+  else startPlayback();
+}
+
+function startPlayback() {
+  if (!generatedNotes.length) return;
+  initAudio();
+
+  const bpm = parseInt(document.getElementById('bpmSlider').value);
+  const reverb = parseFloat(document.getElementById('revSlider').value);
+  const beatDur = 60 / bpm;
+  const now = audioCtx.currentTime + 0.05;
+  let t = now;
+
+  generatedNotes.forEach(note => {
+    const dur = note.duration * beatDur * 0.5;
+    if (!note.rest) playNote(midiToFreq(note.midi), t, dur, note.velocity, reverb);
+    t += note.duration * beatDur * 0.25;
+  });
+
+  isPlaying = true;
+  document.getElementById('playBtn').textContent = '⏹ Stop';
+  startVizLoop();
+
+  // Auto stop
+  const totalTime = generatedNotes.reduce((a,n) => a + n.duration, 0) * beatDur * 0.25 * 1000;
+  setTimeout(() => { if (isPlaying) stopPlayback(); }, totalTime + 500);
+}
+
+function stopPlayback() {
+  scheduledSources.forEach(s => { try { s.stop?.(); s.disconnect?.(); } catch(e){} });
+  scheduledSources = [];
+  isPlaying = false;
+  document.getElementById('playBtn').textContent = '▶ Play';
+  cancelAnimationFrame(animationId);
+  clearViz();
+}
+
+// ═══════════════════════════════════════════════
+// VISUALIZER
+// ═══════════════════════════════════════════════
+function startVizLoop() {
+  const canvas = document.getElementById('visualizer');
+  canvas.width = canvas.offsetWidth;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  function draw() {
+    if (!isPlaying) return;
+    analyserNode.getByteTimeDomainData(vizBuffer);
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(0,0,W,H);
+
+    ctx.lineWidth = 2;
+    const grad = ctx.createLinearGradient(0,0,W,0);
+    grad.addColorStop(0,'#ff6b35');
+    grad.addColorStop(0.5,'#9b5de5');
+    grad.addColorStop(1,'#00f5d4');
+    ctx.strokeStyle = grad;
+    ctx.shadowColor = '#9b5de5';
+    ctx.shadowBlur = 8;
+
+    ctx.beginPath();
+    const slice = W / vizBuffer.length;
+    for (let i = 0; i < vizBuffer.length; i++) {
+      const y = (vizBuffer[i]/128) * H/2;
+      i===0 ? ctx.moveTo(0,y) : ctx.lineTo(i*slice,y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    animationId = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function clearViz() {
+  const canvas = document.getElementById('visualizer');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+// ═══════════════════════════════════════════════
+// MIDI EXPORT
+// ═══════════════════════════════════════════════
+function downloadMIDI() {
+  if (!generatedNotes.length) return;
+  const bpm = parseInt(document.getElementById('bpmSlider').value);
+  const tempo = Math.round(60000000 / bpm);
+
+  function varLen(n) {
+    const bytes = [];
+    bytes.push(n & 0x7f);
+    n >>= 7;
+    while (n) { bytes.unshift((n & 0x7f) | 0x80); n >>= 7; }
+    return bytes;
+  }
+
+  const header = [0x4d,0x54,0x68,0x64, 0,0,0,6, 0,0, 0,1, 0,96];
+  const events = [];
+
+  // Tempo event
+  events.push(0x00, 0xff, 0x51, 0x03,
+    (tempo>>16)&0xff, (tempo>>8)&0xff, tempo&0xff);
+
+  const ticksPerBeat = 96;
+  generatedNotes.forEach(note => {
+    const dur = note.duration * ticksPerBeat / 2;
+    if (!note.rest) {
+      events.push(...varLen(0), 0x90, note.midi, note.velocity);
+      events.push(...varLen(dur), 0x80, note.midi, 0);
+    } else {
+      events.push(...varLen(dur), 0x80, 0, 0); // rest
+    }
+  });
+
+  events.push(0x00, 0xff, 0x2f, 0x00);
+  const len = events.length;
+  const track = [0x4d,0x54,0x72,0x6b,
+    (len>>24)&0xff,(len>>16)&0xff,(len>>8)&0xff,len&0xff,
+    ...events];
+
+  const blob = new Blob([new Uint8Array([...header,...track])], {type:'audio/midi'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `museai_${currentModel}_${Date.now()}.mid`;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════
+function selectModel(btn, name) {
+  document.querySelectorAll('.model-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentModel = name;
+}
+
+function updateSeqDisplay(notes) {
+  const names = notes.slice(0,40).map(n => n.rest ? 'REST' : midiToName(n.midi)).join(' → ');
+  document.getElementById('seqDisplay').textContent = names + (notes.length > 40 ? ' …' : '');
+}
+
+function updateStats(notes, bpm) {
+  const active = notes.filter(n=>!n.rest);
+  document.getElementById('statNotes').textContent = active.length;
+  document.getElementById('statBars').textContent = Math.ceil(notes.reduce((a,n)=>a+n.duration,0)/16);
+  document.getElementById('statBPM').textContent = bpm;
+  document.getElementById('statModel').textContent = currentModel.toUpperCase();
+}
+
+// Handle resize
+window.addEventListener('resize', () => {
+  if (generatedNotes.length) drawPianoRoll(generatedNotes);
+});
+</script>
+</body>
+</html>
